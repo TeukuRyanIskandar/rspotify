@@ -51,8 +51,14 @@ pub struct FullAlbum {
     )]
     pub available_markets: Option<Vec<String>>,
     pub copyrights: Vec<Copyright>,
+    #[serde(default)]
     pub external_ids: HashMap<String, String>,
     pub external_urls: HashMap<String, String>,
+    #[deprecated(
+        since = "0.16.2",
+        note = "Spotify has deprecated this field, and it may not exist in the response."
+    )]
+    #[serde(default)]
     pub genres: Vec<String>,
     pub href: String,
     pub id: AlbumId<'static>,

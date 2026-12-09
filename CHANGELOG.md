@@ -2,6 +2,7 @@
 
 **Bugfixes**
 - Fix: deserialize `null` `is_externally_hosted` in `SimplifiedEpisode` and `FullEpisode` as `false` instead of failing the whole response
+- Fix: default missing `genres`/`external_ids` on `FullAlbum`, `external_ids` on `FullTrack`, and `language` on episodes, which Spotify omits for new apps ([#550](https://github.com/ramsayleung/rspotify/issues/550))
 
 ## 0.16.1 (2026.04.13)
 Bugfixes

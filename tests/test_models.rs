@@ -1834,3 +1834,191 @@ fn test_deserialization_playlist_item_with_malformed_episodes() {
     assert!(matches!(id, PlayableId::Episode(_)));
     assert_eq!(id.id(), "4IBGQd8aV4j6WGqGOjdJmE");
 }
+
+/// A `FullAlbum` payload as returned to newly created developer apps, which
+/// omit `genres` and sometimes `external_ids`. `{extra}` is spliced in so each
+/// test can add back the field it isn't exercising.
+fn full_album_json(extra: &str) -> String {
+    format!(
+        r#"
+    {{
+        "album_type": "album",
+        "artists": [
+            {{
+                "external_urls": {{
+                    "spotify": "https://open.spotify.com/artist/0OdUWJ0sBjDrqHygGUXeCF"
+                }},
+                "href": "https://api.spotify.com/v1/artists/0OdUWJ0sBjDrqHygGUXeCF",
+                "id": "0OdUWJ0sBjDrqHygGUXeCF",
+                "name": "Band of Horses",
+                "type": "artist",
+                "uri": "spotify:artist:0OdUWJ0sBjDrqHygGUXeCF"
+            }}
+        ],
+        "copyrights": [],
+        {extra}
+        "external_urls": {{
+            "spotify": "https://open.spotify.com/album/4aawyAB9vmqN3uQ7FjRGTy"
+        }},
+        "href": "https://api.spotify.com/v1/albums/4aawyAB9vmqN3uQ7FjRGTy",
+        "id": "4aawyAB9vmqN3uQ7FjRGTy",
+        "images": [],
+        "name": "Everything All the Time",
+        "release_date": "2006-03-21",
+        "release_date_precision": "day",
+        "total_tracks": 0,
+        "tracks": {{
+            "href": "https://api.spotify.com/v1/albums/4aawyAB9vmqN3uQ7FjRGTy/tracks",
+            "items": [],
+            "limit": 50,
+            "next": null,
+            "offset": 0,
+            "previous": null,
+            "total": 0
+        }},
+        "type": "album",
+        "uri": "spotify:album:4aawyAB9vmqN3uQ7FjRGTy"
+    }}
+    "#
+    )
+}
+
+#[test]
+#[wasm_bindgen_test]
+#[allow(deprecated)]
+fn test_full_album_without_genres() {
+    let json = full_album_json(r#""external_ids": { "upc": "098787068526" },"#);
+    let full_album: FullAlbum = deserialize(json);
+    assert!(full_album.genres.is_empty());
+    assert_eq!(full_album.external_ids["upc"], "098787068526");
+}
+
+#[test]
+#[wasm_bindgen_test]
+#[allow(deprecated)]
+fn test_full_album_without_external_ids() {
+    let json = full_album_json(r#""genres": [],"#);
+    let full_album: FullAlbum = deserialize(json);
+    assert!(full_album.external_ids.is_empty());
+}
+
+#[test]
+#[wasm_bindgen_test]
+fn test_full_track_without_external_ids() {
+    // `/me/player` omits `external_ids` on tracks for new developer apps
+    let json = r#"
+    {
+        "album": {
+            "album_type": "single",
+            "artists": [],
+            "external_urls": {
+                "spotify": "https://open.spotify.com/album/0tGPJ0bkWOUmH7MEOR77qc"
+            },
+            "href": "https://api.spotify.com/v1/albums/0tGPJ0bkWOUmH7MEOR77qc",
+            "id": "0tGPJ0bkWOUmH7MEOR77qc",
+            "images": [],
+            "name": "Cut To The Feeling",
+            "release_date": "2017-05-26",
+            "release_date_precision": "day",
+            "type": "album",
+            "uri": "spotify:album:0tGPJ0bkWOUmH7MEOR77qc"
+        },
+        "artists": [],
+        "disc_number": 1,
+        "duration_ms": 207959,
+        "explicit": false,
+        "external_urls": {
+            "spotify": "https://open.spotify.com/track/11dFghVXANMlKmJXsNCbNl"
+        },
+        "href": "https://api.spotify.com/v1/tracks/11dFghVXANMlKmJXsNCbNl",
+        "id": "11dFghVXANMlKmJXsNCbNl",
+        "is_local": false,
+        "name": "Cut To The Feeling",
+        "track_number": 1,
+        "type": "track",
+        "uri": "spotify:track:11dFghVXANMlKmJXsNCbNl"
+    }
+    "#;
+    let full_track: FullTrack = deserialize(json);
+    assert!(full_track.external_ids.is_empty());
+}
+
+#[test]
+#[wasm_bindgen_test]
+#[allow(deprecated)]
+fn test_simplified_episode_without_language() {
+    let json = r#"
+    {
+        "audio_preview_url": null,
+        "description": "",
+        "duration_ms": 2685023,
+        "explicit": false,
+        "external_urls": {
+            "spotify": "https://open.spotify.com/episode/3brfPv3PaUhspkm1T9ZVl8"
+        },
+        "href": "https://api.spotify.com/v1/episodes/3brfPv3PaUhspkm1T9ZVl8",
+        "id": "3brfPv3PaUhspkm1T9ZVl8",
+        "images": [],
+        "is_externally_hosted": false,
+        "is_playable": true,
+        "languages": ["sv"],
+        "name": "På Bellmans bakgata",
+        "release_date": "2020-10-20",
+        "release_date_precision": "day",
+        "type": "episode",
+        "uri": "spotify:episode:3brfPv3PaUhspkm1T9ZVl8"
+    }
+    "#;
+    let simplified_episode: SimplifiedEpisode = deserialize(json);
+    assert!(simplified_episode.language.is_empty());
+    assert_eq!(simplified_episode.languages, ["sv"]);
+}
+
+#[test]
+#[wasm_bindgen_test]
+#[allow(deprecated)]
+fn test_full_episode_without_language() {
+    let json = r#"
+    {
+        "audio_preview_url": null,
+        "description": "En ny tysk ",
+        "duration_ms": 1502795,
+        "explicit": false,
+        "external_urls": {
+            "spotify": "https://open.spotify.com/episode/512ojhOuo1ktJprKbVcKyQ"
+        },
+        "href": "https://api.spotify.com/v1/episodes/512ojhOuo1ktJprKbVcKyQ",
+        "id": "512ojhOuo1ktJprKbVcKyQ",
+        "images": [],
+        "is_externally_hosted": false,
+        "is_playable": true,
+        "languages": ["sv"],
+        "name": "Tredje rikets knarkande granskas",
+        "release_date": "2015-10-01",
+        "release_date_precision": "day",
+        "show": {
+            "copyrights": [],
+            "description": "Vi är där historien är.",
+            "explicit": false,
+            "external_urls": {
+                "spotify": "https://open.spotify.com/show/38bS44xjbVVZ3No3ByF1dJ"
+            },
+            "href": "https://api.spotify.com/v1/shows/38bS44xjbVVZ3No3ByF1dJ",
+            "id": "38bS44xjbVVZ3No3ByF1dJ",
+            "images": [],
+            "is_externally_hosted": false,
+            "languages": ["sv"],
+            "media_type": "audio",
+            "name": "Vetenskapsradion Historia",
+            "publisher": "Sveriges Radio",
+            "type": "show",
+            "uri": "spotify:show:38bS44xjbVVZ3No3ByF1dJ"
+        },
+        "type": "episode",
+        "uri": "spotify:episode:512ojhOuo1ktJprKbVcKyQ"
+    }
+    "#;
+    let full_episode: FullEpisode = deserialize(json);
+    assert!(full_episode.language.is_empty());
+    assert_eq!(full_episode.languages, ["sv"]);
+}
